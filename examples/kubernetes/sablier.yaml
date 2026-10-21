@@ -17,6 +17,12 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments/scale", "statefulsets/scale"]
     verbs: ["patch", "get", "update"] # patch scales up and down; get/update are deprecated (used by Sablier <= 1.19 and as a fallback)
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["get", "list", "watch", "patch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "patch", "delete"]
   # Only to manage CloudNativePG Clusters.
   - apiGroups: ["postgresql.cnpg.io"]
     resources: ["clusters"]

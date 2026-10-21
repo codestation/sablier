@@ -36,6 +36,9 @@ func (p *Provider) InstanceEvents(ctx context.Context, opts provider.InstanceEve
 	run := func(informer cache.SharedIndexInformer) {
 		wg.Go(func() { informer.Run(ctx.Done()) })
 	}
+	cronJobs, jobs := p.batchInformers(ctx, internal, wantStopped, wantStarted, wantCreated, wantRemoved, len(opts.Types) == 0 || slices.Contains(opts.Types, provider.InstanceEventUpdated))
+	run(cronJobs)
+	run(jobs)
 	run(p.watchDeployments(ctx, internal, wantStopped, wantStarted, wantCreated, wantRemoved))
 	run(p.watchStatefulSets(ctx, internal, wantStopped, wantStarted, wantCreated, wantRemoved))
 	// Only watch CloudNativePG Clusters when the CRD is present, to avoid noisy
