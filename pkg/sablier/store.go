@@ -10,6 +10,9 @@ import (
 type Store interface {
 	Get(context.Context, string) (InstanceInfo, error)
 	Put(context.Context, InstanceInfo, time.Duration) error
+	// Extend increases the remaining TTL of a live session without changing
+	// its state. Missing sessions and sessions with a longer TTL are untouched.
+	Extend(context.Context, string, time.Duration) error
 	Delete(context.Context, string) error
 	OnExpire(context.Context, func(string)) error
 	// Range calls f for every non-expired session currently held by the store,

@@ -68,6 +68,25 @@ func TestValKey(t *testing.T) {
 		_, err = vk.Get(ctx, "ValKeyPut")
 		assert.ErrorIs(t, err, store.ErrKeyNotFound)
 	})
+	t.Run("ValKeyExtend", func(t *testing.T) {
+		info := sablier.InstanceInfo{Name: "ValKeyExtend", Status: sablier.InstanceStatusStarting}
+		assert.NilError(t, vk.Put(ctx, info, time.Minute))
+
+		assert.NilError(t, vk.Extend(ctx, info.Name, time.Hour))
+		assert.NilError(t, vk.Extend(ctx, info.Name, time.Minute))
+
+		ttl, err := vk.Client.Do(ctx, vk.Client.B().Pttl().Key(info.Name).Build()).AsInt64()
+		assert.NilError(t, err)
+		assert.Assert(t, ttl > time.Minute.Milliseconds(), "a shorter renewal replaced the extended TTL")
+		stored, err := vk.Get(ctx, info.Name)
+		assert.NilError(t, err)
+		assert.DeepEqual(t, stored, info)
+
+		assert.NilError(t, vk.Delete(ctx, info.Name))
+		assert.NilError(t, vk.Extend(ctx, info.Name, time.Hour))
+		_, err = vk.Get(ctx, info.Name)
+		assert.ErrorIs(t, err, store.ErrKeyNotFound)
+	})
 	t.Run("ValKeyDelete", func(t *testing.T) {
 		err := vk.Put(ctx, sablier.InstanceInfo{Name: "ValKeyDelete"}, 30*time.Second)
 		assert.NilError(t, err)

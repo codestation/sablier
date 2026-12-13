@@ -56,6 +56,20 @@ func (mr *MockStoreMockRecorder) Delete(arg0, arg1 any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockStore)(nil).Delete), arg0, arg1)
 }
 
+// Extend mocks base method.
+func (m *MockStore) Extend(arg0 context.Context, arg1 string, arg2 time.Duration) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Extend", arg0, arg1, arg2)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Extend indicates an expected call of Extend.
+func (mr *MockStoreMockRecorder) Extend(arg0, arg1, arg2 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Extend", reflect.TypeOf((*MockStore)(nil).Extend), arg0, arg1, arg2)
+}
+
 // Get mocks base method.
 func (m *MockStore) Get(arg0 context.Context, arg1 string) (sablier.InstanceInfo, error) {
 	m.ctrl.T.Helper()

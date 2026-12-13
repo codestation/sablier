@@ -64,6 +64,7 @@ type KV[T any] interface {
 	Entries() (entries map[string]entry[T])
 	Range(f func(key string, value T, expiresAt time.Time))
 	Put(k string, v T, expiresAfter time.Duration) error
+	Extend(k string, expiresAfter time.Duration)
 	Stop()
 	SetOnExpire(onExpire func(k string, v T))
 	MarshalJSON() ([]byte, error)
@@ -219,6 +220,23 @@ func (kv *store[T]) Put(k string, v T, expiresAfter time.Duration) error {
 
 	kv.kv[k] = e
 	return nil
+}
+
+func (kv *store[T]) Extend(k string, expiresAfter time.Duration) {
+	kv.mx.Lock()
+	defer kv.mx.Unlock()
+
+	e, ok := kv.kv[k]
+	if !ok || e.timeout == nil {
+		return
+	}
+	now := time.Now()
+	expiresAt := now.Add(expiresAfter)
+	if !e.expiresAt.After(now) || !expiresAt.After(e.expiresAt) {
+		return
+	}
+	e.timeout = &timeout{key: k, expiresAt: expiresAt, expiresAfter: expiresAfter}
+	timeheapPush(&kv.heap, e.timeout)
 }
 
 func (kv *store[T]) MarshalJSON() ([]byte, error) {

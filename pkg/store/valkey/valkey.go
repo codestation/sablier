@@ -62,6 +62,10 @@ func (v *ValKey) Put(ctx context.Context, state sablier.InstanceInfo, duration t
 	return v.Client.Do(ctx, v.Client.B().Set().Key(state.Name).Value(string(value)).Ex(duration).Build()).Error()
 }
 
+func (v *ValKey) Extend(ctx context.Context, name string, duration time.Duration) error {
+	return v.Client.Do(ctx, v.Client.B().Pexpire().Key(name).Milliseconds(duration.Milliseconds()).Gt().Build()).Error()
+}
+
 func (v *ValKey) Delete(ctx context.Context, s string) error {
 	return v.Client.Do(ctx, v.Client.B().Del().Key(s).Build()).Error()
 }

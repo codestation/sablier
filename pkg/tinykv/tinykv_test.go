@@ -109,6 +109,35 @@ func TestEntries(t *testing.T) {
 	assert.NotNil(entries["3"])
 }
 
+func TestExtend(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		kv := New[int](time.Second, nil)
+		defer kv.Stop()
+
+		require.NoError(t, kv.Put("live", 42, time.Minute))
+		require.NoError(t, kv.Put("expired", 1, time.Millisecond))
+		require.NoError(t, kv.Put("deleted", 1, time.Minute))
+		kv.Delete("deleted")
+		synctest.Sleep(30 * time.Second)
+
+		kv.Extend("live", time.Hour)
+		expiresAt := time.Now().Add(time.Hour)
+		kv.Extend("live", time.Minute)
+		kv.Extend("deleted", time.Hour)
+		kv.Extend("expired", time.Hour)
+		synctest.Sleep(time.Minute)
+
+		value, ok := kv.Get("live")
+		require.True(t, ok)
+		require.Equal(t, 42, value)
+		require.Equal(t, expiresAt, kv.Entries()["live"].expiresAt)
+		for _, name := range []string{"deleted", "expired"} {
+			_, ok := kv.Get(name)
+			require.False(t, ok, "%s was revived", name)
+		}
+	})
+}
+
 func TestRange(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		assert := assert.New(t)

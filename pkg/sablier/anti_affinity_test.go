@@ -54,6 +54,8 @@ func (f *fakeAAStore) Put(_ context.Context, v InstanceInfo, _ time.Duration) er
 	return nil
 }
 
+func (f *fakeAAStore) Extend(context.Context, string, time.Duration) error { return nil }
+
 func (f *fakeAAStore) Delete(_ context.Context, k string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

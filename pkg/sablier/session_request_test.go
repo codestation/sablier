@@ -134,6 +134,40 @@ func TestSessionsManager(t *testing.T) {
 	})
 }
 
+func TestRequestSessionGroup_RenewsDuringReadinessTimeout(t *testing.T) {
+	provider := providertest.NewMockProvider(gomock.NewController(t))
+	sessions := inmemory.NewInMemory()
+	manager := sablier.New(slogt.New(t), sessions, provider)
+	manager.SetGroups(map[string][]string{"staging": {"rails", "valkey"}})
+
+	ctx := t.Context()
+	rails := sablier.InstanceInfo{Name: "rails", Status: sablier.InstanceStatusReady}
+	valkey := sablier.InstanceInfo{Name: "valkey", Status: sablier.InstanceStatusStarting}
+	assert.NilError(t, sessions.Put(ctx, rails, time.Minute))
+	assert.NilError(t, sessions.Put(ctx, valkey, time.Minute))
+	provider.EXPECT().InstanceInspect(gomock.Any(), "valkey").DoAndReturn(
+		func(ctx context.Context, _ string) (sablier.InstanceInfo, error) {
+			<-ctx.Done()
+			return sablier.InstanceInfo{}, ctx.Err()
+		})
+
+	minimumExpiry := time.Now().Add(time.Hour)
+	requestCtx, cancel := context.WithTimeout(ctx, time.Millisecond)
+	defer cancel()
+	result, err := manager.RequestSessionGroup(requestCtx, "staging", time.Hour)
+	assert.NilError(t, err)
+	assert.ErrorIs(t, result.Instances["valkey"].Error, context.DeadlineExceeded)
+	assert.Assert(t, !result.IsReady())
+
+	want := map[string]sablier.InstanceInfo{"rails": rails, "valkey": valkey}
+	assert.NilError(t, sessions.Range(ctx, func(info sablier.InstanceInfo, expiresAt time.Time) {
+		assert.DeepEqual(t, info, want[info.Name])
+		assert.Assert(t, !expiresAt.Before(minimumExpiry), "session for %s did not renew", info.Name)
+		delete(want, info.Name)
+	}))
+	assert.Equal(t, len(want), 0)
+}
+
 func TestRequestSession_RejectsUnlabeledInstances(t *testing.T) {
 	manager, sessions, provider := setupSablier(t)
 	manager.WithRejectUnlabeledRequests(true)

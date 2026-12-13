@@ -45,6 +45,11 @@ func (i InMemory) Put(_ context.Context, state sablier.InstanceInfo, duration ti
 	return i.kv.Put(state.Name, sablier.NewSessionRecord(state), duration)
 }
 
+func (i InMemory) Extend(_ context.Context, name string, duration time.Duration) error {
+	i.kv.Extend(name, duration)
+	return nil
+}
+
 func (i InMemory) Delete(_ context.Context, s string) error {
 	i.kv.Delete(s)
 	return nil

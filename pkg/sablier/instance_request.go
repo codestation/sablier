@@ -488,6 +488,14 @@ func (s *Sablier) instanceRequest(ctx context.Context, name string, duration tim
 			}
 			inspectSpan.End()
 			if err != nil {
+				// Traffic still counts as activity even if Kubernetes cannot
+				// report readiness before the proxy cancels its request.
+				// Extend only the live session, preserving its last known state.
+				renewCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+				defer cancel()
+				if renewErr := s.sessions.Extend(renewCtx, name, duration); renewErr != nil {
+					return InstanceInfo{}, errors.Join(err, fmt.Errorf("cannot extend instance session: %w", renewErr))
+				}
 				return InstanceInfo{}, err
 			}
 			if fullyStarted(state) {
